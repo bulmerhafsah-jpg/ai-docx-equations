@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.testout/
+_wps_eq_tmp/
+*.docx
+*.pdf
+!tests/fixtures/*.docx
