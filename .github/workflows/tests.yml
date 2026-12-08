@@ -1,0 +1,68 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: py${{ matrix.python }} / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python: ["3.9", "3.12"]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Show versions
+        run: |
+          python --version
+          python -c "import lxml, docx, PIL, pymupdf; print('lxml', lxml.__version__)"
+
+      # 端到端用例需要本机装 WPS，CI 上没有，setUpClass 会 SkipTest。
+      # 输出存到 out.txt，既给人看，也给下一步做断言。
+      - name: Run tests
+        shell: bash
+        run: python -m unittest discover -s tests -v 2>&1 | tee out.txt
+
+      - name: Assert the pure tests actually ran
+        shell: bash
+        run: |
+          # 绿徽章不能靠"全部跳过"骗来。端到端那 8 条 skip 是预期的，
+          # 但编码器 / CFB / OMML 遍历这些纯逻辑用例必须真的跑过。
+          # 注意 unittest 在 Windows 下输出 CRLF，结尾的 $ 锚不可靠，只匹配前缀。
+          ran=$(grep -cE '\.\.\. ok' out.txt || true)
+          skipped=$(grep -cE '\.\.\. skipped' out.txt || true)
+          total=$(grep -oE 'Ran [0-9]+ tests' out.txt | grep -oE '[0-9]+' || true)
+          echo "total=$total ran=$ran skipped=$skipped"
+          if [ -z "$total" ]; then
+            echo "::error::No 'Ran N tests' line found, unittest likely crashed"
+            exit 1
+          fi
+          if [ "$ran" -lt 25 ]; then
+            echo "::error::Only $ran tests ran (skipped $skipped of $total), expected at least 25"
+            exit 1
+          fi
+
+      - name: Upload test log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-log-${{ matrix.os }}-py${{ matrix.python }}
+          path: out.txt
+          if-no-files-found: ignore

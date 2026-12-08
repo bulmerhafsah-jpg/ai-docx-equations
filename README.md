@@ -1,5 +1,7 @@
 # ai-docx-equations
 
+[![tests](https://github.com/bulmerhafsah-jpg/ai-docx-equations/actions/workflows/tests.yml/badge.svg)](https://github.com/bulmerhafsah-jpg/ai-docx-equations/actions/workflows/tests.yml)
+
 让 AI 生成的论文 / 作业 / 报告里的数学公式，变成 WPS 里能**双击直接编辑**的公式对象。
 
 ## 问题
@@ -72,7 +74,7 @@ python -m unittest discover -s tests -v
 
 37 个用例，不需要 pytest。其中两条拿 WPS 自己生成的 `Equation Native` 字节流做逐字节比对——这是唯一能证明容器结构、tag 树、模板选择子、字体判定全对的手段。改编码器时这两条必须保持绿。
 
-端到端用例需要 WPS，COM 起不来时 skip 而不是 fail。
+端到端用例需要 WPS，COM 起不来时 skip 而不是 fail。CI 在 Linux 和 Windows 上各跑 Python 3.9 / 3.12 四组，端到端那 8 条会跳过，其余 29 条必须真跑——工作流里有一步专门断言这一点，防止"全部跳过"也显示绿色。
 
 ## 踩过的坑
 
