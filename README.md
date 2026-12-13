@@ -4,6 +4,8 @@
 
 让 AI 生成的论文 / 作业 / 报告里的数学公式，变成 WPS 里能**双击直接编辑**的公式对象。
 
+> **English speakers:** this tool turns the OMML formulas that AI writers emit into double-click editable WPS equation objects. **Windows + WPS Writer required** — it drives WPS over COM, so a sandboxed/cloud agent cannot run it. Jump to [English README](README_EN.md).
+
 ## 问题
 
 用 AI 写论文，公式出来是一堆不能双击的死文字。想改一个符号，得整个公式删掉重打——两百个公式就是两百次重打。
@@ -31,10 +33,14 @@ python scripts/convert.py 论文.docx -o 论文_可编辑公式.docx
 | --- | --- |
 | DeepSeek Harness | `~/.dsh/skills/` 或项目的 `.dsh/skills/` |
 | Claude Code | `~/.claude/skills/` |
+| Cursor | `~/.cursor/skills/`（或项目内 `.cursor/skills/`） |
+| Codex CLI | `~/.codex/skills/` |
 
 装好之后，你对 AI 说「把这份论文的公式改成能双击编辑的」，它就会自己跑这个转换，不用你碰命令行。
 
 不用 skill 体系的话，忽略 `SKILL.md`，直接调 `scripts/convert.py` 即可。
+
+> **注意（沙盒环境）**：这个技能需要能访问本机 WPS 的终端环境。云端沙盒或被虚拟机隔离的 agent——包括部分新版豆包/豆包工作的沙盒模式——读不到你机器上装的 WPS，会在导出 PDF 那一步直接失败。请用运行在同一台 Windows 机器上的本地 IDE / agent。
 
 ## 会转什么，不会转什么
 
@@ -60,7 +66,15 @@ python scripts/convert.py 论文.docx -o 论文_可编辑公式.docx
 
 ## 环境
 
-Windows + 已安装 WPS Writer（脚本通过 `New-Object -ComObject KWps.Application` 驱动它导出 PDF 来量公式尺寸）。
+Windows + 已安装 WPS Writer（脚本通过 `New-Object -ComObject KWps.Application` 驱动它导出 PDF 来量公式尺寸）。没有 WPS 就没有精确的裁切尺寸，转换会直接失败——这条绕不过去，所以必须跑在装了 WPS 的那台机器上。
+
+先确认你的终端能碰到 WPS：
+
+```powershell
+New-Object -ComObject KWps.Application | Select-Object Version
+```
+
+打印出版本号就行。报 `80040154`（类未注册）或「拒绝访问」，说明当前终端在隔离沙盒里、看不到本机 WPS，这个技能跑不了。
 
 ```
 pip install -r requirements.txt
