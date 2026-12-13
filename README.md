@@ -1,4 +1,4 @@
-# ai-docx-equations
+﻿# ai-docx-equations
 
 [![tests](https://github.com/bulmerhafsah-jpg/ai-docx-equations/actions/workflows/tests.yml/badge.svg)](https://github.com/bulmerhafsah-jpg/ai-docx-equations/actions/workflows/tests.yml)
 
@@ -44,9 +44,9 @@ python scripts/convert.py 论文.docx -o 论文_可编辑公式.docx
 
 ## 会转什么，不会转什么
 
-能完整还原：文字、**分式**、**上标**、**下标**。
+能完整还原：文字、**分式**、**上标**、**下标**、**根号**（平方根与 n 次根）。
 
-积分求和、根号、矩阵、方程组、括号分组、重音、上下限——这些会退化成纯文本，字还在，排版没了。
+积分求和、矩阵、方程组、括号分组、重音、上下限——这些会退化成纯文本，字还在，排版没了。
 
 **转换前会列出来，不会悄悄降级**：
 
@@ -55,7 +55,7 @@ python scripts/convert.py 论文.docx -o 论文_可编辑公式.docx
   #3  01x
         nary（积分/求和/连乘，上下限会并进同一行）
   #4  x
-        rad（根号，只剩内容没有根号符）
+        m（矩阵，所有行会并成一行）
 ```
 
 看到这份清单就说明交付前得人工过一遍那几条。详见 [`references/omml-coverage.md`](references/omml-coverage.md)。
@@ -86,7 +86,7 @@ pip install -r requirements.txt
 python -m unittest discover -s tests -v
 ```
 
-37 个用例，不需要 pytest。其中两条拿 WPS 自己生成的 `Equation Native` 字节流做逐字节比对——这是唯一能证明容器结构、tag 树、模板选择子、字体判定全对的手段。改编码器时这两条必须保持绿。
+43 个用例，不需要 pytest。其中四条拿 WPS 自己生成的 `Equation Native` 字节流做逐字节比对——这是唯一能证明容器结构、tag 树、模板选择子、字体判定全对的手段。改编码器时这几条必须保持绿。
 
 端到端用例需要 WPS，COM 起不来时 skip 而不是 fail。CI 在 Ubuntu 上跑 Python 3.10 / 3.12，在 Windows 上跑 3.9 / 3.12（Ubuntu 26.04 的官方版本清单已不再提供 3.9），端到端那 8 条会跳过，其余 29 条必须真跑——工作流里有一步专门断言这一点，防止"全部跳过"也显示绿色。
 

@@ -10,7 +10,8 @@ What `scripts/omml2mtef.py` can encode, and what happens to everything else.
 | `m:f` | fraction | `TMPL 14`, numerator line + denominator line |
 | `m:sSup` | superscript | `TMPL 15` variation 0 |
 | `m:sSub` | subscript | `TMPL 15` variation 1 |
-| `m:e`, `m:num`, `m:den`, `m:sup`, `m:sub` | argument containers | unwrapped, contents emitted in order |
+| `m:rad` | radical | `TMPL 13`, variation 0 = square root (degree line is null), variation 1 = nth root |
+| `m:e`, `m:num`, `m:den`, `m:sup`, `m:sub`, `m:deg` | argument containers | unwrapped, contents emitted in order |
 | `m:oMath`, `m:oMathPara` | formula root / paragraph | unwrapped |
 | `*Pr`, `m:ctrlPr` | style properties | skipped |
 
@@ -26,7 +27,6 @@ The characters survive, the typesetting does not.
 | Element | Meaning | What breaks |
 | --- | --- | --- |
 | `m:nary` | integral, sum, product | limits collapse onto the same line as the operand; the `∫`/`∑` sign is whatever character was in the run |
-| `m:rad` | radical | the radical sign vanishes, leaving the radicand |
 | `m:m` | matrix | all rows concatenate into one line |
 | `m:eqArr` | equation array | all rows concatenate |
 | `m:d` | delimiter group | the brackets themselves are lost |

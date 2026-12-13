@@ -1,4 +1,4 @@
-# ai-docx-equations
+﻿# ai-docx-equations
 
 Turn the math formulas in an AI-generated `.docx` into **double-click editable WPS equation objects**.
 
@@ -27,9 +27,9 @@ If this prints a version, you're good. If it throws `80040154` (class not regist
 
 ## What converts faithfully
 
-Runs of text, **fractions**, **superscripts**, **subscripts** (and their nesting).
+Runs of text, **fractions**, **superscripts**, **subscripts**, and **radicals** (square and nth roots; nesting works).
 
-Everything else — integrals/sums, radicals, matrices, equation arrays, delimiter groups, accents, over/under bars, limits, function application (`sin`, `log`) — **degrades to plain text**: the characters survive, the typesetting does not. The tool lists every affected formula *before* it converts, so nothing degrades silently. See [`references/omml-coverage.md`](references/omml-coverage.md) for the full table.
+Everything else — integrals/sums, matrices, equation arrays, delimiter groups, accents, over/under bars, limits, function application (`sin`, `log`) — **degrades to plain text**: the characters survive, the typesetting does not. The tool lists every affected formula *before* it converts, so nothing degrades silently. See [`references/omml-coverage.md`](references/omml-coverage.md) for the full table.
 
 ## As an AI agent skill
 
@@ -56,7 +56,7 @@ Body text (including text boxes), headers, footers, footnotes and endnotes. Comm
 python -m unittest discover -s tests -v
 ```
 
-37 cases, no pytest needed. Two of them compare against `Equation Native` byte streams produced by WPS itself — the only way to prove the container layout, tag tree, template selector and font decisions are all correct. Keep those green when touching the encoder.
+43 cases, no pytest needed. Four of them compare against `Equation Native` byte streams produced by WPS itself — the only way to prove the container layout, tag tree, template selector and font decisions are all correct. Keep those green when touching the encoder.
 
 The end-to-end cases need WPS; when COM is unavailable they are skipped rather than failed. CI runs Python 3.10/3.12 on Ubuntu and 3.9/3.12 on Windows; the 8 end-to-end cases skip on Linux and the remaining 29 must actually run.
 

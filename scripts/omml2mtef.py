@@ -7,12 +7,12 @@
 """
 import sys
 from lxml import etree
-from mtef3 import chars, sup, sub, frac, line, wrap, END, FULL, TMPL, SUB
+from mtef3 import chars, sup, sub, frac, rad, line, wrap, END, FULL, TMPL, SUB
 
 M = '{http://schemas.openxmlformats.org/officeDocument/2006/math}'
 
 # 能原样编码的结构。跟 walk() 的分支保持一致，改一处要改另一处。
-SUPPORTED = {'r', 't', 'f', 'sSup', 'sSub', 'e', 'num', 'den', 'sup', 'sub',
+SUPPORTED = {'r', 't', 'f', 'sSup', 'sSub', 'rad', 'e', 'num', 'den', 'sup', 'sub',
              'oMath', 'oMathPara', 'rPr', 'fPr', 'sSupPr', 'sSubPr', 'ctrlPr',
              'argPr', 'oMathParaPr', 'deg', 'naryPr', 'radPr', 'mPr',
              'eqArrPr', 'barPr', 'accPr', 'dPr', 'groupChrPr', 'limLowPr',
@@ -21,7 +21,6 @@ SUPPORTED = {'r', 't', 'f', 'sSup', 'sSub', 'e', 'num', 'den', 'sup', 'sub',
 # 结构丢失的具体后果，用于给人看的提示。
 FEATURE_NOTE = {
     'nary': '积分/求和/连乘，上下限会并进同一行',
-    'rad': '根号，只剩内容没有根号符',
     'm': '矩阵，所有行会并成一行',
     'eqArr': '方程组/多行公式，各行会并在一起',
     'd': '括号分组，括号会丢失',
@@ -100,6 +99,23 @@ def walk(node):
             s = ch.find(M + 'sub')
             out += sub(walk(e) if e is not None else b'',
                        walk(s) if s is not None else b'')
+        elif tag == 'rad':
+            e = ch.find(M + 'e')
+            deg = ch.find(M + 'deg')
+            body = walk(e) if e is not None else b''
+            # <m:radPr><m:degHide m:val="1"/></m:radPr> 表示平方根，次数空
+            hidden = False
+            rpr = ch.find(M + 'radPr')
+            if rpr is not None:
+                dh = rpr.find(M + 'degHide')
+                if dh is not None and dh.get(M + 'val') in ('1', 'on', 'true'):
+                    hidden = True
+            deg_objs = None
+            if deg is not None and not hidden:
+                inner = walk(deg)
+                if inner:
+                    deg_objs = inner
+            out += rad(body, deg_objs)
         elif tag in ('e', 'num', 'den', 'sup', 'sub', 'deg', 'oMath',
                      'oMathPara', 'eqArr'):
             out += walk(ch)

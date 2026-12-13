@@ -1,4 +1,4 @@
----
+﻿---
 name: ai-docx-equations
 description: "把 AI 生成的论文 / 作业 / 报告里的数学公式，转成 WPS 中可双击编辑的公式对象（OMML → Equation.KSEE3）。当交付物是 Word 文档且用户需要公式能改、能双击进编辑器、或者抱怨公式是死文字/变成图片/在 WPS 里打不开时使用。也适用于任何 .docx 需要把 Word 原生公式改成 WPS 公式对象的场合。Triggers: AI 写论文公式不能编辑, 公式变死文字, 公式双击没反应, 公式变成图片, WPS 打不开 Word 公式, 论文公式要重打, 公式转 WPS, 公式变成对象, KSEE3, MathType, 所有公式都要改, OMML 转换, convert equations to WPS objects."
 ---
@@ -58,7 +58,7 @@ python <skill>/scripts/convert.py SRC.docx -o OUT.docx
 
 ## 哪些能完整还原
 
-只有三种结构进得了 MTEF：
+只有四种结构进得了 MTEF：
 
 | OMML | MTEF | 结果 |
 | --- | --- | --- |
@@ -66,8 +66,9 @@ python <skill>/scripts/convert.py SRC.docx -o OUT.docx
 | `m:f` | `TMPL 14` | 真分式 |
 | `m:sSup` | `TMPL 15` var 0 | 真上标 |
 | `m:sSub` | `TMPL 15` var 1 | 真下标 |
+| `m:rad` | `TMPL 13` var 0/1 | 真根号（平方根 / n 次根） |
 
-其余一律退化成纯文本：积分求和（`m:nary`）、根号（`m:rad`）、矩阵（`m:m`）、方程组（`m:eqArr`）、括号（`m:d`）、重音与横线、上下限、函数名、边框。
+其余一律退化成纯文本：积分求和（`m:nary`）、矩阵（`m:m`）、方程组（`m:eqArr`）、括号（`m:d`）、重音与横线、上下限、函数名、边框。
 
 **转换前会警告**，逐条列出受影响的公式编号和原文：
 
@@ -76,7 +77,7 @@ python <skill>/scripts/convert.py SRC.docx -o OUT.docx
   #3  01x
         nary（积分/求和/连乘，上下限会并进同一行）
   #4  x
-        rad（根号，只剩内容没有根号符）
+        m（矩阵，所有行会并成一行）
 ```
 
 必须读这份清单再交付。如果文档满是积分或矩阵，转出来的对象能打开但不像原样——直接告诉用户，别硬交。
@@ -111,6 +112,7 @@ OLE 流是个小 CFB 复合文档，含三个子流：`\x01CompObj`（类名 `DS
 - 分式：`TMPL, 14, 0, 0` + 分子行 + 分母行 + `END` + `FULL`
 - 上标：`TMPL, 15, 0, 0` + `SUB` + 空下标行 + 上标行 + `END` + `FULL`
 - 下标：`TMPL, 15, 1, 0` + `SUB` + 下标行 + 空上标行 + `END` + `FULL`
+- 根号：`TMPL, 13, var, 0` + 次数行 + 被开方行 + `END` + `FULL`，其中平方根 var=0 且次数行用空行（`LINE|0x10`），n 次根 var=1 且次数行填次数
 
 `scripts/mtef3.py` 出这些原语，`scripts/omml2mtef.py` 遍历 OMML 树调用它们。
 
@@ -120,9 +122,9 @@ OLE 流是个小 CFB 复合文档，含三个子流：`\x01CompObj`（类名 `DS
 python -m unittest discover -s tests -v
 ```
 
-37 个用例，不需要 pytest。覆盖编码器字节布局、CFB 往返、OMML 遍历、降级检测，以及一次端到端转换后用 `python-docx` 重新打开。
+43 个用例，不需要 pytest。覆盖编码器字节布局、CFB 往返、OMML 遍历、降级检测，以及一次端到端转换后用 `python-docx` 重新打开。
 
-其中两条拿真实的 WPS `Equation Native` 流做逐字节比对。那是唯一能证明容器、tag 树、模板选择子、字体全对的手段——动编码器时这两条必须绿。
+其中四条拿真实的 WPS `Equation Native` 流做逐字节比对。那是唯一能证明容器、tag 树、模板选择子、字体全对的手段——动编码器时这几条必须都绿。
 
 端到端用例需要 WPS，起不来时干净 skip。
 

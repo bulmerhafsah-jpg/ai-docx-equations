@@ -51,18 +51,19 @@ class TestFeatures(unittest.TestCase):
                 % (run('0'), run('1'), run('x')))
         self.assertIn('nary', omml2mtef.unsupported_features(el))
 
-    def test_radical_is_reported(self):
-        el = om('<m:rad><m:radPr/><m:deg/><m:e>%s</m:e></m:rad>' % run('x'))
-        self.assertIn('rad', omml2mtef.unsupported_features(el))
+    def test_radical_is_supported(self):
+        el = om('<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr>'
+                '<m:deg/><m:e>%s</m:e></m:rad>' % run('x'))
+        self.assertEqual(omml2mtef.unsupported_features(el), set())
 
     def test_matrix_is_reported(self):
         el = om('<m:m><m:mr><m:e>%s</m:e></m:mr></m:m>' % run('1'))
         self.assertIn('m', omml2mtef.unsupported_features(el))
 
     def test_describe_is_human_readable(self):
-        desc = omml2mtef.describe_features({'nary', 'rad'})
+        desc = omml2mtef.describe_features({'nary', 'm'})
         self.assertIn('\u79ef\u5206', desc)
-        self.assertIn('\u6839\u53f7', desc)
+        self.assertIn('\u77e9\u9635', desc)
 
     def test_describe_empty(self):
         self.assertEqual(omml2mtef.describe_features(set()), '')
@@ -80,6 +81,20 @@ class TestEncoding(unittest.TestCase):
                % (run('1'), run('2'))))
         # TMPL selector 14 = 分式
         self.assertIn(bytes.fromhex('030e'), blob)
+
+    def test_square_root_encodes_template(self):
+        blob = omml2mtef.omml_to_mtef(
+            om('<m:rad><m:radPr><m:degHide m:val="1"/></m:radPr>'
+               '<m:deg/><m:e>%s</m:e></m:rad>' % run('x')))
+        # TMPL selector 13 = 根号，degHide 时 variation 0（平方根）
+        self.assertIn(bytes.fromhex('030d00'), blob)
+
+    def test_nth_root_encodes_variation(self):
+        blob = omml2mtef.omml_to_mtef(
+            om('<m:rad><m:radPr/><m:deg>%s</m:deg><m:e>%s</m:e></m:rad>'
+               % (run('3'), run('x'))))
+        # 有次数 => variation 1（n 次根）
+        self.assertIn(bytes.fromhex('030d01'), blob)
 
     def test_oMathPara_unwraps(self):
         para = etree.fromstring(

@@ -75,6 +75,26 @@ class TestStructures(unittest.TestCase):
                          '011283620000'     # 分母行 "b"
                          '000a')
 
+    def test_square_root_layout(self):
+        # selector 13 = tmROOT，variation 0 = tvROOT_SQ；次数行是空行(0x11)
+        got = mtef3.rad(mtef3.chars('x'))
+        self.assertEqual(
+            got.hex(),
+            '030d0000'        # TMPL selector=13 variation=0
+            '11'              # 次数：空行
+            '011283780000'    # 被开方行 "x"
+            '000a')           # END + FULL
+
+    def test_nth_root_layout(self):
+        # variation 1 = tvROOT_NTH，次数行有内容
+        got = mtef3.rad(mtef3.chars('x'), mtef3.chars('3'))
+        self.assertEqual(
+            got.hex(),
+            '030d0100'        # TMPL selector=13 variation=1
+            '010288330000'    # 次数行 "3"
+            '011283780000'    # 被开方行 "x"
+            '000a')
+
 
 class TestGoldenReference(unittest.TestCase):
     """把 WPS 自己写出的对象重编码一遍，载体必须逐字节相同。
@@ -103,6 +123,16 @@ class TestGoldenReference(unittest.TestCase):
         '02863d00028836000298200002982000028628001283640012836d000286290000'
         '00')
 
+    # https://github.com/a917470154/mathtypejx 的 records3 定义 selector 13 = tmROOT，
+    # variation 0 = 平方根、1 = n 次根。载体与 WPS 回存后的字节一致。
+    REF_RAD_SQ = bytes.fromhex(
+        '03 01 01 03 1e 0a 01 03 0d 00 00 11 01 12 83 78 00 02 86 2b 00 '
+        '02 88 31 00 00 00 0a 00 00'.replace(' ', ''))
+
+    REF_RAD_NTH = bytes.fromhex(
+        '03 01 01 03 1e 0a 01 03 0d 01 00 01 02 88 33 00 00 01 12 83 79 '
+        '00 00 00 0a 00 00'.replace(' ', ''))
+
     def test_superscript_matches_wps(self):
         body = mtef3.wrap(
             mtef3.chars('V') + mtef3.chars('=') +
@@ -125,6 +155,20 @@ class TestGoldenReference(unittest.TestCase):
                          '总长度不一致：%d vs %d' % (len(body), len(self.REF_FRAC)))
         self.assertEqual(body[28:].hex(), self.REF_FRAC[28:].hex(),
                          '载体字节与 WPS 参考流不一致')
+
+    def test_square_root_matches_wps(self):
+        # √(x+1)：WPS 读入本编码后回存，载体字节完全一致
+        body = mtef3.wrap(
+            mtef3.rad(mtef3.chars('x') + mtef3.chars('+') + mtef3.chars('1')))
+        self.assertEqual(body[28:].hex(), self.REF_RAD_SQ.hex(),
+                         '平方根载体字节与 WPS 参考流不一致')
+
+    def test_nth_root_matches_wps(self):
+        # ∛y：variation 1
+        body = mtef3.wrap(
+            mtef3.rad(mtef3.chars('y'), mtef3.chars('3')))
+        self.assertEqual(body[28:].hex(), self.REF_RAD_NTH.hex(),
+                         'n 次根载体字节与 WPS 参考流不一致')
 
     def test_header_layout(self):
         blob = mtef3.wrap(b'')

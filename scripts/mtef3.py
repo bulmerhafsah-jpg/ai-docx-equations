@@ -10,6 +10,7 @@ fnTEXT, fnFUNCTION, fnVARIABLE, fnSYMBOL, fnNUMBER, fnSPACE = 1, 2, 3, 6, 8, 24
 
 tmFRACT = 14
 tmSCRIPT = 15   # variation: 0=sup 1=sub 2=subsup
+tmROOT = 13     # variation: 0=square root 1=nth root
 
 SYMBOLS = set('=+−-×÷·<>≤≥≠≈±∈→←⇒⇔∞′″∂∆∑∏∫√(),;:|[]%')
 
@@ -49,6 +50,19 @@ def sub(base_objs, sub_objs):
 def frac(num_objs, den_objs):
     return (bytes([TMPL, tmFRACT, 0, 0]) +
             line(num_objs) + line(den_objs) + bytes([END]) + bytes([FULL]))
+
+def rad(rad_objs, deg_objs=None):
+    """平方根 / n 次根。
+
+    模板记录后接两个参数：先「次数」行，再「被开方内容」行。
+    平方根时次数为空，用 nullline() 占位（和 sup/sub 里空行的写法一致）。
+    参考 mathtypejx records3：selector 13 = tmROOT，variation 0 = tvROOT_SQ、
+    1 = tvROOT_NTH。
+    """
+    var = 0 if deg_objs is None else 1
+    deg = nullline() if deg_objs is None else line(deg_objs)
+    return (bytes([TMPL, tmROOT, var, 0]) +
+            deg + line(rad_objs) + bytes([END]) + bytes([FULL]))
 
 def wrap(objs):
     body = bytes([3, 1, 1, 3, 0x1E]) + bytes([FULL]) + line(objs) + bytes([END])
